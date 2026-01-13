@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aksesuar Depo Takip v4.2</title>
+    <style>
+        :root { 
+            --primary: #475569;
+            --accent: #3b82f6;
+            --success: #52bd7f;
+            --warning: #fffa56;
+            --danger: #ef4444;
+            --bg-body: #f8fafc;
+            --border: #e2e8f0; 
+        }
+
+        body { font-family: 'Inter', 'Segoe UI', sans-serif; background-color: var(--bg-body); margin: 0; padding: 10px; color: #1e293b; user-select: none; font-size: 14px; }
+        .container { max-width: 750px; margin: 20px auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); text-align: center; }
+        
+        #loginPage { max-width: 350px; margin: 100px auto; }
+        .login-input { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+        
+        #appContent { display: none; }
+
+        .nav-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 15px; position: relative; }
+        .nav-btn { background: #f1f5f9; color: #64748b; padding: 8px 15px; border-radius: 8px; font-size: inherit; cursor: pointer; border: none; font-weight: 600; }
+        .nav-btn.active { background: var(--primary); color: white; }
+        
+        .logout-btn { position: absolute; right: 0; background: #fee2e2; color: #b91c1c; padding: 8px 12px; border-radius: 8px; border: none; font-size: 12px; cursor: pointer; font-weight: 600; }
+
+        .filter-container { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; padding: 10px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); }
+        .filter-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer; font-size: 12px; font-weight: 600; color: #64748b; transition: 0.2s; }
+        .filter-btn.active-siparis { border-color: var(--accent); color: var(--accent); background: #eff6ff; }
+        .filter-btn.active-beklemede { border-color: #eab308; color: #a16207; background: #fefce8; }
+
+        .search-box { display: flex; gap: 8px; margin-top: 10px; margin-bottom: 15px; }
+        input { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: inherit; font-family: inherit; outline: none; }
+        button { padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit; font-size: inherit; }
+        .btn-search { background: var(--primary); color: white; }
+        .btn-add { background: #10b981; color: white; }
+        
+        #detailPage, #archivePage { display: none; text-align: left; }
+        .back-btn { background: #94a3b8; color: white; margin-bottom: 15px; padding: 6px 12px; }
+        
+        .header-wrapper { display: flex; align-items: baseline; gap: 15px; margin-bottom: 15px; }
+        #currentDosyaTitle { font-size: 24px; font-weight: 800; margin: 0; color: var(--primary); }
+        #currentAtolyeTitle { font-size: 14px; font-weight: 600; color: #3b82f6; cursor: pointer; text-decoration: underline; font-style: italic; }
+
+        .checklist-container { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-top: 10px; }
+        .checklist-header { display: flex; font-weight: 700; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--border); color: #64748b; font-size: 12px; }
+        
+        .checklist-item { display: flex; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); transition: 0.2s; cursor: context-menu; font-weight: 500; }
+        .checklist-item:last-child { border-bottom: none; }
+
+        .item-stokta { background-color: var(--success) !important; color: white !important; }
+        .item-beklemede { background-color: var(--warning) !important; color: #333 !important; }
+        .item-siparis { color: var(--accent); }
+
+        .col-name { flex: 2; display: flex; flex-direction: column; justify-content: center; gap: 2px; overflow: hidden; }
+        .name-wrapper { display: flex; align-items: center; gap: 10px; }
+        .task-note { font-size: 11px; margin-left: 28px; opacity: 0.8; font-style: italic; font-weight: 400; }
+        
+        .col-status { flex: 1.2; text-align: center; font-size: 12px; }
+        .col-qty { flex: 0.6; text-align: right; padding-right: 15px; }
+        .col-action { width: 25px; text-align: right; }
+
+        #contextMenu { display: none; position: absolute; background: white; border: 1px solid var(--border); box-shadow: 0 8px 12px rgba(0,0,0,0.1); z-index: 1000; border-radius: 8px; width: 180px; padding: 4px; }
+        #contextMenu div { padding: 8px 12px; cursor: pointer; border-radius: 6px; font-weight: 500; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+        #contextMenu div:last-child { border-bottom: none; }
+        #contextMenu div:hover { background: #f1f5f9; color: var(--accent); }
+
+        .checked-text { text-decoration: line-through; opacity: 0.5; }
+        .archive-list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    </style>
+</head>
+<body onclick="hideMenu()" oncontextmenu="return false;">
+
+<div class="container" id="loginPage">
+    <h2 style="color: var(--primary);">Sisteme Giriş</h2>
+    <input type="text" id="username" class="login-input" placeholder="Kullanıcı Adı">
+    <input type="password" id="password" class="login-input" placeholder="Şifre">
+    <button class="btn-search" style="width: 100%;" onclick="login()">Giriş Yap</button>
+    <p id="loginError" style="color: red; font-size: 12px; display: none; margin-top: 10px;">Hatalı kullanıcı adı veya şifre!</p>
+</div>
+
+<div id="appContent">
+    <div class="container" id="mainPage">
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="showMain()">Sorgula</button>
+            <button class="nav-btn" onclick="showArchive()">Tüm Dosyalar</button>
+            <button class="logout-btn" onclick="logout()">Çıkış Yap</button>
+        </div>
+        
+        <div class="filter-container">
+            <button class="filter-btn" id="fSiparis" onclick="filterByStatus('Sipariş Geçildi')">📦 Sipariş Geçildi</button>
+            <button class="filter-btn" id="fBeklemede" onclick="filterByStatus('Beklemede')">⏳ Beklemede</button>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Dosya No..." style="flex:1" value="26-">
+            <button class="btn-search" onclick="searchFile()">Sorgula</button>
+        </div>
+        
+        <div id="filterResultArea" style="display:none; text-align:left;">
+            <h4 id="filterTitle" style="margin: 0 0 10px 0; color: var(--primary); font-size: 13px;"></h4>
+            <div class="checklist-container">
+                <div class="checklist-header">
+                    <span class="col-name">DOSYA / ÜRÜN</span>
+                    <span class="col-status">DURUM</span>
+                    <span class="col-qty">MİKTAR</span>
+                </div>
+                <div id="filterList"></div>
+            </div>
+        </div>
+        <div id="statusArea" style="margin-top:15px; display:none;"></div>
+    </div>
+
+    <div class="container" id="archivePage">
+        <button class="back-btn" onclick="showMain()">← Geri Dön</button>
+        <h3 style="margin:0 0 10px 0;">Dosya Arşivi</h3>
+        <div id="archiveList" style="border: 1px solid var(--border); border-radius: 8px;"></div>
+    </div>
+
+    <div class="container" id="detailPage">
+        <button class="back-btn" onclick="showMain()">← Geri Dön</button>
+        <div class="header-wrapper">
+            <h2 id="currentDosyaTitle"></h2>
+            <span id="currentAtolyeTitle" onclick="updateAtolye()"></span>
+        </div>
+        <div class="item-row">
+            <input type="text" id="newProductName" placeholder="Ürün Adı..." style="flex:3">
+            <input type="number" id="newProductQty" placeholder="Adet" style="flex:1">
+            <button class="btn-add" onclick="addProductToDosya()">Ekle</button>
+        </div>
+        <div class="checklist-container">
+            <div class="checklist-header">
+                <span class="col-name">AKSESUAR DETAYI</span>
+                <span class="col-status">DURUM</span>
+                <span class="col-qty">MİKTAR</span>
+                <span class="col-action"></span>
+            </div>
+            <div id="productList"></div>
+        </div>
+    </div>
+</div>
+
+<div id="contextMenu">
+    <div onclick="changeItemStatus('Stokta Var')">✅ Stokta Var</div>
+    <div onclick="changeItemStatus('Sipariş Geçildi')">📦 Sipariş Geçildi</div>
+    <div onclick="changeItemStatus('Beklemede')">⏳ Beklemede</div>
+    <div onclick="addNoteToItem()" style="color: var(--primary);">📝 Not Ekle / Düzenle</div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('depoDB')) || {};
+    let activeDosya = "";
+    let rightClickedIndex = null;
+    let currentFilter = "";
+
+    function login() {
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+        if(user === "admin" && pass === "1234") {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appContent').style.display = 'block';
+            document.getElementById('loginError').style.display = 'none';
+            focusSearch();
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+        }
+    }
+
+    function logout() {
+        document.getElementById('appContent').style.display = 'none';
+        document.getElementById('loginPage').style.display = 'block';
+        document.getElementById('username').value = "";
+        document.getElementById('password').value = "";
+    }
+
+    function focusSearch() {
+        const input = document.getElementById('searchInput');
+        input.focus();
+        const val = input.value;
+        input.value = '';
+        input.value = val;
+    }
+
+    function filterByStatus(status) {
+        const area = document.getElementById('filterResultArea');
+        const list = document.getElementById('filterList');
+        const title = document.getElementById('filterTitle');
+        const fSiparis = document.getElementById('fSiparis');
+        const fBeklemede = document.getElementById('fBeklemede');
+        if (currentFilter === status) {
+            area.style.display = "none";
+            currentFilter = "";
+            fSiparis.classList.remove('active-siparis');
+            fBeklemede.classList.remove('active-beklemede');
+            return;
+        }
+        currentFilter = status;
+        fSiparis.classList.toggle('active-siparis', status === 'Sipariş Geçildi');
+        fBeklemede.classList.toggle('active-beklemede', status === 'Beklemede');
+        list.innerHTML = "";
+        title.innerText = `Tüm Kayıtlarda "${status}" Ürünler`;
+        area.style.display = "block";
+        let found = false;
+        Object.keys(db).forEach(dosyaNo => {
+            const data = db[dosyaNo];
+            const items = Array.isArray(data) ? data : (data.items || []);
+            items.forEach(item => {
+                if (item.status === status) {
+                    found = true;
+                    list.innerHTML += `
+                        <div class="checklist-item" onclick="openDetail('${dosyaNo}')" style="cursor:pointer">
+                            <div class="col-name">
+                                <span style="font-size:11px; color:var(--accent)">#${dosyaNo}</span>
+                                <span>${item.name}</span>
+                            </div>
+                            <div class="col-status">${item.status}</div>
+                            <div class="col-qty">${item.qty}</div>
+                        </div>`;
+                }
+            });
+        });
+        if (!found) list.innerHTML = `<div class="checklist-item">Kayıt bulunamadı.</div>`;
+    }
+
+    function searchFile() {
+        // Hatalı giriş engelleme kaldırıldı. Sadece kutuda ne yazıyorsa o aranır.
+        let input = document.getElementById('searchInput').value.trim();
+        if (!input) return;
+        
+        activeDosya = input;
+        if (db[activeDosya]) { openDetail(activeDosya); } 
+        else {
+            const statusArea = document.getElementById('statusArea');
+            statusArea.style.display = "block";
+            statusArea.innerHTML = `<div style="padding:10px; background:#fef2f2; border-radius:8px; color:#991b1b">⚠️ <b>${activeDosya}</b> bulunamadı.<br><button class="btn-add" onclick="createNewFile()" style="margin-top:8px; padding:6px 12px;">Yeni Kayıt Oluştur</button></div>`;
+        }
+    }
+
+    function showArchive() {
+        document.getElementById('mainPage').style.display = 'none';
+        document.getElementById('detailPage').style.display = 'none';
+        document.getElementById('archivePage').style.display = 'block';
+        const listDiv = document.getElementById('archiveList');
+        listDiv.innerHTML = "";
+        Object.keys(db).sort().reverse().forEach(dosya => {
+            const itemsList = Array.isArray(db[dosya]) ? db[dosya] : (db[dosya].items || []);
+            const atolye = db[dosya].atolye ? `(${db[dosya].atolye})` : "";
+            listDiv.innerHTML += `<div class="archive-list-item" onclick="openDetail('${dosya}')">
+                <span><strong>${dosya}</strong> <small style="color:#64748b; margin-left:8px">${atolye}</small> <small style="color:#94a3b8; margin-left:10px">${itemsList.length} Kalem</small></span>
+                <button style="color:var(--danger); background:none; border:none; cursor:pointer; font-size:16px" onclick="event.stopPropagation(); deleteDosya('${dosya}')">×</button>
+            </div>`;
+        });
+    }
+
+    function deleteDosya(dosya) { if(confirm(dosya + " silinsin mi?")) { delete db[dosya]; saveDB(); showArchive(); } }
+    function createNewFile() { db[activeDosya] = { atolye: "", items: [] }; saveDB(); openDetail(activeDosya); }
+    function updateAtolye() {
+        const yeniAtolye = prompt("Gideceği atölye ismini giriniz:", db[activeDosya].atolye || "");
+        if (yeniAtolye !== null) { db[activeDosya].atolye = yeniAtolye; saveDB(); openDetail(activeDosya); }
+    }
+
+    function openDetail(dosyaAdı) {
+        activeDosya = dosyaAdı;
+        if (Array.isArray(db[activeDosya])) { db[activeDosya] = { atolye: "", items: db[activeDosya] }; saveDB(); }
+        document.getElementById('mainPage').style.display = 'none';
+        document.getElementById('archivePage').style.display = 'none';
+        document.getElementById('detailPage').style.display = 'block';
+        document.getElementById('currentDosyaTitle').innerText = activeDosya;
+        document.getElementById('currentAtolyeTitle').innerText = db[activeDosya].atolye ? "» " + db[activeDosya].atolye : "» Atölye Belirle";
+        loadProducts();
+    }
+
+    function showMain() {
+        document.getElementById('mainPage').style.display = 'block';
+        document.getElementById('detailPage').style.display = 'none';
+        document.getElementById('archivePage').style.display = 'none';
+        document.getElementById('statusArea').style.display = 'none';
+        document.getElementById('filterResultArea').style.display = "none";
+        document.getElementById('searchInput').value = "26-";
+        currentFilter = "";
+        document.getElementById('fSiparis').classList.remove('active-siparis');
+        document.getElementById('fBeklemede').classList.remove('active-beklemede');
+        focusSearch();
+    }
+
+    function addProductToDosya() {
+        const name = document.getElementById('newProductName').value;
+        const qty = document.getElementById('newProductQty').value;
+        if (!name || !qty) return;
+        db[activeDosya].items.push({ name, qty, status: 'Beklemede', checked: false, note: '' });
+        saveDB(); loadProducts();
+        document.getElementById('newProductName').value = "";
+        document.getElementById('newProductQty').value = "";
+    }
+
+    function loadProducts() {
+        const listDiv = document.getElementById('productList');
+        listDiv.innerHTML = "";
+        db[activeDosya].items.forEach((item, index) => {
+            let rowClass = "";
+            if(item.status === 'Stokta Var') rowClass = 'item-stokta';
+            else if(item.status === 'Sipariş Geçildi') rowClass = 'item-siparis';
+            else if(item.status === 'Beklemede') rowClass = 'item-beklemede';
+            listDiv.innerHTML += `
+                <div class="checklist-item ${rowClass}" oncontextmenu="showMenu(event, ${index})">
+                    <div class="col-name">
+                        <div class="name-wrapper">
+                            <input type="checkbox" style="width:16px; height:16px; cursor:pointer" ${item.checked ? 'checked' : ''} onchange="toggleCheck(${index})">
+                            <span class="${item.checked ? 'checked-text' : ''}">${item.name}</span>
+                        </div>
+                        ${item.note ? `<span class="task-note">Not: ${item.note}</span>` : ''}
+                    </div>
+                    <div class="col-status">${item.status}</div>
+                    <div class="col-qty">${item.qty}</div>
+                    <div class="col-action"><button style="color:inherit; background:none; border:none; cursor:pointer; font-size:16px; opacity:0.5" onclick="deleteProduct(${index})">×</button></div>
+                </div>`;
+        });
+    }
+
+    function addNoteToItem() {
+        if (rightClickedIndex !== null) {
+            const currentNote = db[activeDosya].items[rightClickedIndex].note || "";
+            const newNote = prompt("Ürün için notunuzu yazın:", currentNote);
+            if (newNote !== null) { db[activeDosya].items[rightClickedIndex].note = newNote; saveDB(); loadProducts(); hideMenu(); }
+        }
+    }
+
+    function showMenu(e, index) { e.preventDefault(); rightClickedIndex = index; const menu = document.getElementById("contextMenu"); menu.style.display = "block"; menu.style.left = e.pageX + "px"; menu.style.top = e.pageY + "px"; }
+    function hideMenu() { document.getElementById("contextMenu").style.display = "none"; }
+    function changeItemStatus(newStatus) { if (rightClickedIndex !== null) { db[activeDosya].items[rightClickedIndex].status = newStatus; saveDB(); loadProducts(); hideMenu(); } }
+    function toggleCheck(index) { db[activeDosya].items[index].checked = !db[activeDosya].items[index].checked; saveDB(); loadProducts(); }
+    function deleteProduct(index) { if(confirm("Silinsin mi?")) { db[activeDosya].items.splice(index, 1); saveDB(); loadProducts(); } }
+    function saveDB() { localStorage.setItem('depoDB', JSON.stringify(db)); }
+</script>
+
+</body>
+</html>
